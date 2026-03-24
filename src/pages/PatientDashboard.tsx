@@ -138,7 +138,7 @@ const PatientDashboard = () => {
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {[
-              { label: "Blood Pressure", value: `${currentPatient.vitals.bp.systolic}/${currentPatient.vitals.bp.diastolic}`, unit: "mmHg", warn: currentPatient.vitals.bp.systolic > 140 },
+              { label: "Blood Pressure", value: `${currentPatient.vitals.bpSystolic}/${currentPatient.vitals.bpDiastolic}`, unit: "mmHg", warn: currentPatient.vitals.bpSystolic > 140 },
               { label: "Heart Rate", value: currentPatient.vitals.pulse, unit: "bpm", warn: false },
               { label: "Temperature", value: currentPatient.vitals.temperature, unit: "°F", warn: false },
               { label: "Oxygen", value: currentPatient.vitals.oxygenLevel, unit: "%", warn: currentPatient.vitals.oxygenLevel < 95 },
