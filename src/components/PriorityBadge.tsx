@@ -1,5 +1,6 @@
 import { Priority } from "@/data/mockData";
 import { cn } from "@/lib/utils";
+import { motion } from "framer-motion";
 
 interface PriorityBadgeProps {
   priority: Priority;
@@ -27,16 +28,22 @@ const PriorityBadge = ({ priority, size = "md", glow = false }: PriorityBadgePro
   };
 
   return (
-    <span
+    <motion.span
+      initial={{ scale: 0.8, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      whileHover={{ scale: 1.1 }}
       className={cn(
-        "inline-flex items-center font-semibold rounded-full uppercase tracking-wider",
+        "inline-flex items-center font-semibold rounded-full uppercase tracking-wider relative",
         sizeClasses[size],
         priorityClass[priority],
         glow && glowClass[priority]
       )}
     >
+      {priority === "HIGH" && (
+        <span className="w-1.5 h-1.5 rounded-full bg-destructive mr-1.5 animate-pulse" />
+      )}
       {priority}
-    </span>
+    </motion.span>
   );
 };
 
