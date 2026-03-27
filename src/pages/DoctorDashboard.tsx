@@ -3,26 +3,60 @@ import PatientCard from "@/components/PatientCard";
 import PriorityBadge from "@/components/PriorityBadge";
 import VitalsCard from "@/components/VitalsCard";
 import PredictionCard from "@/components/PredictionCard";
-import { mockPatients, Patient } from "@/data/mockData";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Search, Phone, AlertTriangle, Check, X, MessageSquare, Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "@/hooks/use-toast";
+import { getQueue, getPatient } from "@/frontend/doctor-panel/services/doctorApi";
 
 const DoctorDashboard = () => {
+  const [queue, setQueue] = useState([]);
   const [search, setSearch] = useState("");
   const [filterPriority, setFilterPriority] = useState<string>("all");
-  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
+  const [selectedPatient, setSelectedPatient] = useState<any | null>(null);
+  const [loadingDetails, setLoadingDetails] = useState(false);
   const [view] = useState<"queue" | "table">("queue");
 
-  const filtered = mockPatients
-    .filter((p) => filterPriority === "all" || p.predictions.priority === filterPriority)
-    .filter((p) => p.name.toLowerCase().includes(search.toLowerCase()) || p.symptoms.some((s) => s.toLowerCase().includes(search.toLowerCase())))
-    .sort((a, b) => b.riskScore - a.riskScore);
+  useEffect(() => {
+    const fetchQueue = async () => {
+      try {
+        const data = await getQueue();
+        // Backend returns { total, high, medium, low, entries: [...] }
+        setQueue(data.entries || []);
+      } catch (err) {
+        toast({ title: "Live Queue Error", description: err.message, variant: "destructive" });
+      }
+    };
+    fetchQueue();
+    // Auto-refresh every 10 seconds
+    const interval = setInterval(fetchQueue, 10000);
+    return () => clearInterval(interval);
+  }, []);
 
-  const highPriority = filtered.filter((p) => p.predictions.priority === "HIGH");
-  const medPriority = filtered.filter((p) => p.predictions.priority === "MEDIUM");
-  const lowPriority = filtered.filter((p) => p.predictions.priority === "LOW");
+  const handleSelectPatient = async (p: any) => {
+    // Show skeleton/loading or set sparse patient immediately
+    const id = p.patient_id || p._id || p.id;
+    if (!id) return;
+    setLoadingDetails(true);
+    setSelectedPatient(p); // Set partial data immediately for snap UI
+    try {
+      const fullProfile = await getPatient(id);
+      setSelectedPatient(fullProfile); // Upgrade to full profile (vitals, etc)
+    } catch (err) {
+      toast({ title: "Failed to load patient", description: err.message, variant: "destructive" });
+    } finally {
+      setLoadingDetails(false);
+    }
+  };
+
+  const filtered = queue
+    .filter((p) => filterPriority === "all" || (p.priority || p.predictions?.priority) === filterPriority)
+    .filter((p) => p.name?.toLowerCase().includes(search.toLowerCase()) || p.symptoms?.some((s: string) => s.toLowerCase().includes(search.toLowerCase())))
+    .sort((a, b) => (b.risk_score || b.riskScore || b.predictions?.risk_score || 0) - (a.risk_score || a.riskScore || a.predictions?.risk_score || 0));
+
+  const highPriority = filtered.filter((p) => (p.priority || p.predictions?.priority) === "HIGH");
+  const medPriority = filtered.filter((p) => (p.priority || p.predictions?.priority) === "MEDIUM");
+  const lowPriority = filtered.filter((p) => (p.priority || p.predictions?.priority) === "LOW");
 
   return (
     <DashboardLayout>
@@ -31,7 +65,7 @@ const DoctorDashboard = () => {
           <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
             <h1 className="text-2xl font-bold text-foreground">Patient Queue</h1>
             <p className="text-sm text-muted-foreground mt-1">
-              <span className="gradient-text font-semibold">{mockPatients.length}</span> patients in queue
+              <span className="gradient-text font-semibold">{queue.length}</span> patients in queue
             </p>
           </motion.div>
           <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="flex items-center gap-2">
@@ -92,11 +126,20 @@ const DoctorDashboard = () => {
                       </div>
                       <div className="grid gap-3">
                         {items.map((p) => (
-                          <PatientCard key={p.id} patient={p} onClick={() => setSelectedPatient(p)} />
+                          <PatientCard key={p.patient_id || p.id} patient={p} onClick={() => handleSelectPatient(p)} />
                         ))}
                       </div>
                     </motion.div>
                   ) : null
+                )}
+                {filtered.length === 0 && (
+                  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-16 text-center col-span-full">
+                    <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                      <Sparkles className="w-8 h-8 text-primary" />
+                    </div>
+                    <h3 className="text-lg font-semibold text-foreground mb-2">Queue is Quiet</h3>
+                    <p className="text-sm text-muted-foreground">No patients in the queue yet. When patients submit symptoms, they will appear here in real-time.</p>
+                  </motion.div>
                 )}
               </>
             ) : null}
@@ -138,10 +181,10 @@ const DoctorDashboard = () => {
                       <h3 className="font-semibold text-foreground">{selectedPatient.name}</h3>
                       <p className="text-xs text-muted-foreground">{selectedPatient.age}y · {selectedPatient.gender} · {selectedPatient.id}</p>
                     </div>
-                    <PriorityBadge priority={selectedPatient.predictions.priority} glow />
+                    <PriorityBadge priority={selectedPatient.priority || selectedPatient.predictions?.priority || "LOW"} glow />
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {selectedPatient.symptoms.map((s, i) => (
+                    {selectedPatient.symptoms?.map((s, i) => (
                       <motion.span
                         key={s}
                         initial={{ opacity: 0, scale: 0.8 }}
@@ -157,14 +200,26 @@ const DoctorDashboard = () => {
 
                 <motion.div initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2 }} className="glass-card p-4">
                   <h3 className="font-semibold text-foreground mb-3 text-sm">Vitals</h3>
-                  <VitalsCard vitals={selectedPatient.vitals} />
+                  {loadingDetails ? (
+                     <div className="h-20 flex items-center justify-center text-xs text-muted-foreground animate-pulse">Loading secure vitals...</div>
+                  ) : selectedPatient.vitals ? (
+                     <VitalsCard vitals={selectedPatient.vitals} />
+                  ) : (
+                     <div className="text-xs text-muted-foreground">No vitals recorded.</div>
+                  )}
                 </motion.div>
 
                 <motion.div initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.3 }}>
-                  <PredictionCard predictions={selectedPatient.predictions} />
+                 {loadingDetails ? (
+                    <div className="glass-card p-6 flex flex-col items-center justify-center text-xs text-muted-foreground animate-pulse h-32">Retrieving AI Analysis...</div>
+                 ) : selectedPatient.predictions ? (
+                    <PredictionCard predictions={{...selectedPatient.predictions, riskScore: selectedPatient.predictions?.risk_score || selectedPatient.risk_score}} />
+                 ) : (
+                    <div className="glass-card p-6 text-xs text-muted-foreground text-center">Prediction pending.</div>
+                 )}
                 </motion.div>
 
-                {selectedPatient.doctorNotes.length > 0 && (
+                {(selectedPatient.doctorNotes || []).length > 0 && (
                   <motion.div initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.4 }} className="glass-card p-4">
                     <h3 className="font-semibold text-foreground mb-3 text-sm">Notes Timeline</h3>
                     <div className="space-y-2">

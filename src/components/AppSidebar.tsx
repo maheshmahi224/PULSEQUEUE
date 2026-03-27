@@ -1,8 +1,8 @@
 import { useRole } from "@/context/RoleContext";
-import { NavLink as RouterNavLink, useLocation } from "react-router-dom";
+import { NavLink as RouterNavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, FileText, ClipboardList, ListOrdered, MessageSquare, Settings,
-  Users, AlertTriangle, BarChart3, FileBarChart, Activity, Sparkles
+  Users, AlertTriangle, BarChart3, FileBarChart, Activity, Sparkles, LogOut
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
@@ -28,7 +28,15 @@ const doctorLinks = [
 const AppSidebar = () => {
   const { role } = useRole();
   const location = useLocation();
+  const navigate = useNavigate();
   const links = role === "patient" ? patientLinks : doctorLinks;
+
+  const handleLogout = () => {
+    localStorage.removeItem("patient_token");
+    localStorage.removeItem("doctor_token");
+    localStorage.clear();
+    navigate("/login");
+  };
 
   return (
     <aside className="w-56 lg:w-60 border-r border-border bg-card/50 backdrop-blur-sm flex flex-col flex-shrink-0 hidden md:flex">
@@ -75,7 +83,16 @@ const AppSidebar = () => {
           );
         })}
       </nav>
-      <div className="p-4 border-t border-border">
+      <div className="p-4 border-t border-border space-y-3">
+        <motion.button
+          whileHover={{ scale: 1.02 }}
+          onClick={handleLogout}
+          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+        >
+          <LogOut className="w-4 h-4" />
+          <span>Sign Out</span>
+        </motion.button>
+        
         <motion.div
           whileHover={{ scale: 1.02 }}
           className="glass-card p-3 gradient-border cursor-pointer"

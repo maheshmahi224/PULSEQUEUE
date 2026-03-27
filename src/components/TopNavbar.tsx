@@ -2,11 +2,23 @@ import { useRole } from "@/context/RoleContext";
 import { Bell, Moon, Sun, User, ChevronDown, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useNavigate } from "react-router-dom";
+import { useTheme } from "next-themes";
 
 const TopNavbar = () => {
-  const { role, setRole, isDark, toggleDark } = useRole();
+  const { role, setRole } = useRole();
+  const { theme, setTheme } = useTheme();
+  const isDark = theme === "dark";
   const [showNotif, setShowNotif] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    localStorage.removeItem("patient_token");
+    localStorage.removeItem("doctor_token");
+    localStorage.clear();
+    navigate("/login");
+  };
 
   return (
     <header className="h-14 border-b border-border bg-card/80 backdrop-blur-md flex items-center px-4 lg:px-6 justify-between sticky top-0 z-50">
@@ -60,11 +72,11 @@ const TopNavbar = () => {
         <motion.button
           whileHover={{ scale: 1.1 }}
           whileTap={{ scale: 0.9, rotate: 180 }}
-          onClick={toggleDark}
+          onClick={() => setTheme(isDark ? "light" : "dark")}
           className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
         >
           <AnimatePresence mode="wait">
-            {isDark ? (
+            {!isDark ? (
               <motion.div key="sun" initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 90, opacity: 0 }} transition={{ duration: 0.2 }}>
                 <Sun className="w-4 h-4" />
               </motion.div>
@@ -144,6 +156,11 @@ const TopNavbar = () => {
                 {["Profile", "Settings", "Logout"].map((item, i) => (
                   <motion.button
                     key={item}
+                    onClick={() => {
+                        if (item === "Logout") handleLogout();
+                        if (item === "Settings") navigate("/settings");
+                        setShowProfile(false);
+                    }}
                     initial={{ x: -10, opacity: 0 }}
                     animate={{ x: 0, opacity: 1 }}
                     transition={{ delay: i * 0.05 }}

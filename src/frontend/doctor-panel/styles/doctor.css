@@ -1,0 +1,37 @@
+/* Doctor Panel — doctor.css */
+
+/* Doctor-specific accent overrides */
+.doctor-panel .stat-card::before {
+  background: linear-gradient(
+    90deg,
+    hsl(var(--gradient-start)),
+    hsl(var(--gradient-end))
+  );
+}
+
+/* Queue table row highlight */
+.queue-row-emergency {
+  @apply ring-1 ring-destructive/40 bg-destructive/[0.02];
+}
+.queue-row-high {
+  @apply border-l-2 border-destructive;
+}
+.queue-row-medium {
+  border-left: 2px solid hsl(var(--priority-medium));
+}
+.queue-row-low {
+  border-left: 2px solid hsl(var(--priority-low));
+}
+
+/* Actions button strip */
+.action-stripe {
+  @apply grid grid-cols-2 gap-2;
+}
+
+/* Risk indicator bar */
+.risk-bar-track {
+  @apply w-full h-2 rounded-full bg-secondary overflow-hidden;
+}
+.risk-bar-fill {
+  @apply h-full rounded-full transition-all duration-1000;
+}

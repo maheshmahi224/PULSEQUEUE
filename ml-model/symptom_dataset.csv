@@ -1,0 +1,11 @@
+name,age,gender,pain_level,bp_systolic,bp_diastolic,blood_sugar,temperature,pulse,oxygen_level,chest_pain,breathing_difficulty,loss_of_consciousness,sudden_weakness,diabetes,hypertension,heart_disease,smoking,alcohol,symptom_count,disease_label
+P-sample-01,62,M,8,180,110,220,99.1,110,92,1,1,0,0,1,1,0,1,0,3,Myocardial Infarction
+P-sample-02,45,F,7,165,95,110,98.6,88,97,0,0,0,1,0,1,0,0,0,3,Hypertensive Crisis
+P-sample-03,35,M,6,130,85,95,101.2,92,98,0,0,0,0,0,0,0,0,1,3,Appendicitis
+P-sample-04,28,F,3,118,75,90,99.8,78,99,0,0,0,0,0,0,1,0,0,3,Upper Respiratory Infection
+P-sample-05,55,M,7,140,88,105,98.4,76,98,0,0,0,1,0,0,1,0,1,3,Lumbar Disc Herniation
+P-sample-06,40,F,2,120,78,88,98.6,72,99,0,0,0,0,0,0,0,0,0,3,Contact Dermatitis
+# NOTE: This is a sample CSV with 6 placeholder rows.
+# Replace with a full clinical dataset (5,000+ records) before training.
+# Recommended sources: UCI ML Repository, Kaggle medical datasets, or
+# de-identified hospital triage records (with appropriate IRB approval).
